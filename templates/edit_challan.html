@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}Challan {{ challan.challan_no or challan.id }}{% endblock %}
+{% block page_title %}Challan Details{% endblock %}
+
+{% block content %}
+<nav style="font-size:.8rem;margin-bottom:18px">
+  <a href="{{ url_for('admin_dashboard') }}" style="color:#888;text-decoration:none">Dashboard</a>
+  <span class="mx-2 text-muted">/</span>
+  <span style="color:#0f1e3d;font-weight:600">{{ challan.challan_no or '#'+challan.id|string }}</span>
+</nav>
+
+<div class="row g-4">
+
+  <!-- ── Challan Info ───────────────────────────────────────────────────── -->
+  <div class="col-md-8">
+    <div class="card-panel">
+      <div class="card-panel-header" style="background:#0f1e3d">
+        <div>
+          <h5 style="color:white;margin:0">
+            <i class="fa-solid fa-file-invoice me-2"></i>
+            Challan No: {{ challan.challan_no or '#'+challan.id|string }}
+          </h5>
+          <small style="color:rgba(255,255,255,.55)">Generated: {{ challan.datetime or '—' }}</small>
+        </div>
+        <span class="badge-{{ challan.status|lower }}" style="font-size:.82rem">{{ challan.status }}</span>
+      </div>
+
+      <div class="card-panel-body">
+        <!-- Vehicle Capture Image -->
+        {% if challan.image and challan.image != '' %}
+        <div class="mb-4 text-center">
+          <img src="{{ url_for('static', filename='captures/' + challan.image.split('/')[-1]) }}"
+               style="max-height:220px;border-radius:10px;border:2px solid #e63946;box-shadow:0 4px 16px rgba(0,0,0,.1)"
+               onerror="this.parentElement.style.display='none'"
+               alt="Captured Vehicle">
+          <div class="mt-2" style="font-size:.75rem;color:#888">
+            <i class="fa-solid fa-camera me-1"></i>Vehicle capture at time of violation
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Challan Details Grid -->
+        <div class="row g-3">
+          <div class="col-6">
+            <div style="background:#f8f9ff;border-radius:10px;padding:14px;text-align:center">
+              <div style="font-size:.7rem;color:#888;margin-bottom:4px">PLATE NUMBER</div>
+              <div style="font-family:monospace;font-size:1.2rem;font-weight:800;color:#0f1e3d">{{ challan.plate }}</div>
+              <div style="font-size:.75rem;color:#888">{{ challan.vehicle_type }}</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div style="background:#fff0f0;border-radius:10px;padding:14px;text-align:center">
+              <div style="font-size:.7rem;color:#888;margin-bottom:4px">SPEED DETECTED</div>
+              <div style="font-size:1.6rem;font-weight:800;color:#e63946">{{ challan.speed }} <span style="font-size:.8rem">km/h</span></div>
+              <div style="font-size:.75rem;color:#888">Limit: {{ challan.speed_limit }} km/h</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div style="background:#f8f9ff;border-radius:10px;padding:14px;text-align:center">
+              <div style="font-size:.7rem;color:#888;margin-bottom:4px">FINE AMOUNT</div>
+              <div style="font-size:1.4rem;font-weight:800;color:#c27800">₹{{ "{:,}".format(challan.fine_amount or 2000) }}</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div style="background:#f8f9ff;border-radius:10px;padding:14px;text-align:center">
+              <div style="font-size:.7rem;color:#888;margin-bottom:4px">EXCESS SPEED</div>
+              <div style="font-size:1.4rem;font-weight:800;color:#e63946">+{{ challan.speed - challan.speed_limit }} <span style="font-size:.8rem">km/h</span></div>
+            </div>
+          </div>
+        </div>
+
+        <hr class="my-3">
+
+        <div class="row g-2">
+          <div class="col-12">
+            <div class="d-flex align-items-start gap-2">
+              <i class="fa-solid fa-location-dot mt-1" style="color:#e63946"></i>
+              <div>
+                <div style="font-size:.72rem;color:#888">Location</div>
+                <div style="font-weight:600">{{ challan.area }}</div>
+              </div>
+            </div>
+          </div>
+          <div class="col-12 mt-2">
+            <div class="d-flex align-items-start gap-2">
+              <i class="fa-solid fa-calendar mt-1" style="color:#4361ee"></i>
+              <div>
+                <div style="font-size:.72rem;color:#888">Date & Time</div>
+                <div style="font-weight:600">{{ challan.datetime or '—' }}</div>
+              </div>
+            </div>
+          </div>
+          {% if challan.paid_at %}
+          <div class="col-12 mt-2">
+            <div class="d-flex align-items-start gap-2">
+              <i class="fa-solid fa-receipt mt-1" style="color:#2dc653"></i>
+              <div>
+                <div style="font-size:.72rem;color:#888">Paid At</div>
+                <div style="font-weight:600;color:#2dc653">{{ challan.paid_at }}</div>
+              </div>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Side Panel ─────────────────────────────────────────────────────── -->
+  <div class="col-md-4 d-flex flex-column gap-3">
+
+    <!-- Update Form -->
+    <div class="card-panel">
+      <div class="card-panel-header">
+        <h5><i class="fa-solid fa-pen me-2"></i>Update Challan</h5>
+      </div>
+      <div class="card-panel-body">
+        <form method="POST">
+          <input type="hidden" name="action" value="update">
+          <div class="mb-3">
+            <label class="form-label" style="font-size:.78rem;font-weight:600;color:#555">STATUS</label>
+            <select name="status" class="form-select form-select-sm">
+              <option value="Unpaid" {{ 'selected' if challan.status=='Unpaid' }}>Unpaid</option>
+              <option value="Paid"   {{ 'selected' if challan.status=='Paid' }}>Paid</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" style="font-size:.78rem;font-weight:600;color:#555">AREA</label>
+            <input type="text" name="area" class="form-control form-control-sm"
+                   value="{{ challan.area }}">
+          </div>
+          <button type="submit" class="btn btn-sm w-100"
+                  style="background:#0f1e3d;color:white">
+            <i class="fa-solid fa-save me-2"></i>Save Changes
+          </button>
+        </form>
+
+        <hr>
+
+        <form method="POST" onsubmit="return confirm('Delete this challan permanently?')">
+          <input type="hidden" name="action" value="delete">
+          <button type="submit" class="btn btn-sm btn-outline-danger w-100">
+            <i class="fa-solid fa-trash me-2"></i>Delete Challan
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Vehicle Quick Info -->
+    {% if reg %}
+    <div class="card-panel">
+      <div class="card-panel-header">
+        <h5><i class="fa-solid fa-car me-2"></i>Vehicle Owner</h5>
+        <a href="{{ url_for('admin_vehicle_details', plate=challan.plate) }}"
+           class="btn btn-xs btn-veh">Full Details</a>
+      </div>
+      <div class="card-panel-body">
+        <div class="d-flex flex-column gap-2">
+          <div class="d-flex align-items-center gap-2">
+            <i class="fa-solid fa-user text-muted" style="width:16px"></i>
+            <span style="font-size:.84rem;font-weight:600">{{ reg.owner_name }}</span>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <i class="fa-solid fa-phone text-muted" style="width:16px"></i>
+            <span style="font-size:.82rem">{{ reg.phone or '—' }}</span>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <i class="fa-solid fa-envelope text-muted" style="width:16px"></i>
+            <span style="font-size:.82rem">{{ reg.email or '—' }}</span>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <i class="fa-solid fa-car text-muted" style="width:16px"></i>
+            <span style="font-size:.82rem">{{ reg.vehicle_make }} {{ reg.vehicle_model }}</span>
+          </div>
+          <hr class="my-1">
+          <div style="font-size:.72rem;color:#888">
+            <strong>RC:</strong> {{ reg.rc_number or '—' }}<br>
+            <strong>Valid:</strong> {{ reg.validity_date or '—' }}
+            {% set vs = validity_status(reg.validity_date) %}
+            {% if vs == 'expired' %}
+              <span class="pill-expired ms-1">Expired</span>
+            {% elif vs == 'expiring' %}
+              <span class="pill-expiring ms-1">Expiring</span>
+            {% else %}
+              <span class="pill-valid ms-1">Valid</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="card-panel">
+      <div class="card-panel-body text-center py-3">
+        <i class="fa-solid fa-triangle-exclamation text-warning fa-lg mb-2 d-block"></i>
+        <div style="font-size:.82rem;color:#666">No registration data for {{ challan.plate }}</div>
+        <a href="{{ url_for('add_registration') }}" class="btn btn-xs btn-primary mt-2">Add Registration</a>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Quick Vehicle Modal Btn -->
+    <button onclick="showVehicleModal('{{ challan.plate }}')"
+            class="btn w-100"
+            style="background:#e6f9f0;color:#0b7a42;border:none;border-radius:10px;font-size:.85rem;padding:12px">
+      <i class="fa-solid fa-car me-2"></i>Quick Vehicle Info
+    </button>
+
+  </div>
+</div>
+{% endblock %}

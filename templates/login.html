@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Login — Traffic E-Challan{% endblock %}
+
+{% block auth_content %}
+<div style="min-height:100vh;background:linear-gradient(135deg,#0f1e3d 0%,#1a3a6b 60%,#e63946 100%);display:flex;align-items:center;justify-content:center;">
+  <div style="width:100%;max-width:420px;padding:20px">
+
+    <!-- Brand -->
+    <div class="text-center mb-4">
+      <div style="width:70px;height:70px;background:rgba(255,255,255,.15);border-radius:18px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;backdrop-filter:blur(6px)">
+        <i class="fa-solid fa-shield-halved fa-2x text-white"></i>
+      </div>
+      <h3 style="color:white;font-weight:800;margin:0">Traffic E-Challan</h3>
+      <p style="color:rgba(255,255,255,.65);font-size:.85rem;margin-top:4px">Rajasthan Traffic Police Portal</p>
+    </div>
+
+    <!-- Card -->
+    <div style="background:white;border-radius:16px;padding:34px;box-shadow:0 20px 60px rgba(0,0,0,.3)">
+      <h5 style="color:#0f1e3d;font-weight:700;margin-bottom:6px">Sign In</h5>
+      <p style="color:#888;font-size:.82rem;margin-bottom:22px">Enter your credentials to continue</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}
+        <div class="alert alert-danger py-2 px-3 mb-3" style="font-size:.82rem;border-radius:8px">
+          <i class="fa-solid fa-triangle-exclamation me-2"></i>{{ msg }}
+        </div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="POST">
+        <div class="mb-3">
+          <label class="form-label fw-semibold" style="font-size:.83rem;color:#444">Username</label>
+          <div class="input-group">
+            <span class="input-group-text" style="background:#f8f9fc;border-right:none">
+              <i class="fa-solid fa-user text-muted"></i>
+            </span>
+            <input type="text" name="username" class="form-control" required
+                   placeholder="Enter username"
+                   style="border-left:none;font-size:.88rem">
+          </div>
+        </div>
+        <div class="mb-4">
+          <label class="form-label fw-semibold" style="font-size:.83rem;color:#444">Password</label>
+          <div class="input-group">
+            <span class="input-group-text" style="background:#f8f9fc;border-right:none">
+              <i class="fa-solid fa-lock text-muted"></i>
+            </span>
+            <input type="password" name="password" id="pwd" class="form-control" required
+                   placeholder="Enter password"
+                   style="border-left:none;border-right:none;font-size:.88rem">
+            <button type="button" class="input-group-text" style="background:#f8f9fc;cursor:pointer"
+                    onclick="togglePwd()">
+              <i class="fa-solid fa-eye text-muted" id="eye-icon"></i>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="btn w-100 fw-semibold py-2"
+                style="background:linear-gradient(135deg,#0f1e3d,#1a3a6b);color:white;border-radius:10px;font-size:.9rem">
+          <i class="fa-solid fa-right-to-bracket me-2"></i>Sign In
+        </button>
+      </form>
+
+      <!-- Demo creds -->
+      <div style="margin-top:22px;padding:14px;background:#f8f9ff;border-radius:10px;border:1px solid #e0e5f0">
+        <p style="font-size:.72rem;color:#888;margin:0 0 8px;font-weight:700;letter-spacing:.5px">DEMO CREDENTIALS</p>
+        <div class="d-flex gap-3 flex-wrap">
+          <div style="font-size:.77rem;color:#444">
+            <span class="badge bg-danger me-1">Admin</span>admin / admin123
+          </div>
+          <div style="font-size:.77rem;color:#444">
+            <span class="badge bg-primary me-1">User</span>user1 / user123
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="text-center mt-3" style="color:rgba(255,255,255,.45);font-size:.75rem">
+      © 2025 Rajasthan Traffic Police. All rights reserved.
+    </p>
+  </div>
+</div>
+<script>
+function togglePwd() {
+  const p = document.getElementById('pwd');
+  const e = document.getElementById('eye-icon');
+  if (p.type === 'password') { p.type = 'text'; e.className = 'fa-solid fa-eye-slash text-muted'; }
+  else { p.type = 'password'; e.className = 'fa-solid fa-eye text-muted'; }
+}
+</script>
+{% endblock %}

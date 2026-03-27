@@ -1,0 +1,398 @@
+{% extends "base.html" %}
+{% block title %}My Dashboard{% endblock %}
+{% block page_title %}My Dashboard{% endblock %}
+
+{% block content %}
+
+<!-- ── Welcome Banner ─────────────────────────────────────────────────────── -->
+<div class="card-panel mb-4"
+     style="background:linear-gradient(135deg,#0f1e3d 0%,#1a3a6b 100%);border-radius:14px">
+  <div class="card-panel-body d-flex align-items-center gap-4 flex-wrap">
+    <div style="width:64px;height:64px;background:rgba(255,255,255,.13);border-radius:14px;
+                display:flex;align-items:center;justify-content:center;font-size:1.7rem;color:white">
+      <i class="fa-solid fa-user-shield"></i>
+    </div>
+    <div class="flex-fill">
+      <h4 style="color:white;margin:0;font-weight:700">
+        Welcome, {{ session.full_name or session.username }}
+      </h4>
+      <div style="color:rgba(255,255,255,.65);font-size:.85rem;margin-top:3px">
+        <i class="fa-solid fa-car me-1"></i>
+        Vehicle: <strong style="color:white;font-family:monospace">{{ vehicle or 'Not assigned' }}</strong>
+      </div>
+    </div>
+    {% if stats.pending_fine > 0 %}
+    <div style="background:rgba(230,57,70,.9);border-radius:12px;padding:14px 22px;text-align:center">
+      <div style="color:rgba(255,255,255,.8);font-size:.7rem;letter-spacing:.5px">PENDING FINE</div>
+      <div style="color:white;font-size:1.5rem;font-weight:800">Rs.{{ "{:,}".format(stats.pending_fine) }}</div>
+      <div style="color:rgba(255,255,255,.7);font-size:.68rem">Pay within 30 days</div>
+    </div>
+    {% else %}
+    <div style="background:rgba(45,198,83,.2);border-radius:12px;padding:14px 22px;text-align:center">
+      <div style="color:rgba(255,255,255,.8);font-size:.7rem">STATUS</div>
+      <div style="color:#4dff80;font-size:1rem;font-weight:700">
+        <i class="fa-solid fa-circle-check me-1"></i>All Clear
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ── Stats Row ──────────────────────────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card" style="border-left-color:#4361ee">
+      <div class="stat-icon" style="background:#eef0fd;color:#4361ee"><i class="fa-solid fa-file-lines"></i></div>
+      <div><h3 style="color:#4361ee">{{ stats.total }}</h3><p>Total Challans</p></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card" style="border-left-color:#e63946">
+      <div class="stat-icon" style="background:#fdeaeb;color:#e63946"><i class="fa-solid fa-hourglass-half"></i></div>
+      <div><h3 style="color:#e63946">{{ stats.unpaid }}</h3><p>Unpaid</p></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card" style="border-left-color:#2dc653">
+      <div class="stat-icon" style="background:#e9f8ee;color:#2dc653"><i class="fa-solid fa-circle-check"></i></div>
+      <div><h3 style="color:#2dc653">{{ stats.paid }}</h3><p>Paid</p></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card" style="border-left-color:#f4a823">
+      <div class="stat-icon" style="background:#fff8e6;color:#f4a823"><i class="fa-solid fa-indian-rupee-sign"></i></div>
+      <div><h3 style="color:#f4a823">Rs.{{ "{:,}".format(stats.total_fine or 0) }}</h3><p>Total Fine</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Unpaid Alert ────────────────────────────────────────────────────────── -->
+{% if stats.unpaid > 0 %}
+<div class="mb-4 p-3 d-flex align-items-center gap-3"
+     style="background:#fff0f0;border-radius:12px;border:1.5px solid #ffb3b3">
+  <div style="width:42px;height:42px;background:#fdeaeb;border-radius:10px;
+              display:flex;align-items:center;justify-content:center;flex-shrink:0">
+    <i class="fa-solid fa-triangle-exclamation" style="color:#e63946"></i>
+  </div>
+  <div class="flex-fill">
+    <div style="font-weight:700;color:#c0392b;font-size:.92rem">
+      You have {{ stats.unpaid }} unpaid challan{% if stats.unpaid > 1 %}s{% endif %}
+    </div>
+    <div style="font-size:.78rem;color:#888">
+      Total pending: <strong>Rs.{{ "{:,}".format(stats.pending_fine) }}</strong>
+      — Pay within 30 days to avoid legal action.
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── Vehicle Registration Card ──────────────────────────────────────────── -->
+{% if reg %}
+<div class="card-panel mb-4">
+  <div class="card-panel-header">
+    <h5><i class="fa-solid fa-id-card me-2" style="color:#4361ee"></i>My Vehicle Registration</h5>
+    <span style="font-family:monospace;font-weight:700;font-size:.9rem;
+                 background:#eef0fd;color:#4361ee;padding:4px 10px;border-radius:6px">
+      {{ vehicle }}
+    </span>
+  </div>
+  <div class="card-panel-body">
+    <div class="row g-3">
+      <div class="col-md-3 col-6">
+        <div style="font-size:.7rem;color:#aaa;margin-bottom:2px">VEHICLE</div>
+        <div style="font-weight:700;font-size:.9rem">{{ reg.vehicle_make }} {{ reg.vehicle_model }}</div>
+        <div style="font-size:.78rem;color:#777">{{ reg.vehicle_color }}, {{ reg.vehicle_year }}</div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div style="font-size:.7rem;color:#aaa;margin-bottom:2px">RC NUMBER</div>
+        <div style="font-weight:700;font-size:.9rem">{{ reg.rc_number or '—' }}</div>
+        <div style="font-size:.78rem;color:#777">Valid till: {{ reg.validity_date or '—' }}</div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div style="font-size:.7rem;color:#aaa;margin-bottom:2px">OWNER</div>
+        <div style="font-weight:700;font-size:.9rem">{{ reg.owner_name }}</div>
+        <div style="font-size:.78rem;color:#777">{{ reg.phone or '—' }}</div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div style="font-size:.7rem;color:#aaa;margin-bottom:4px">DOCUMENT STATUS</div>
+        <div class="d-flex flex-wrap gap-1">
+          {% macro vpill(label, date_str) %}
+          {% set vs = validity_status(date_str) %}
+          <span class="pill-{{ vs }}" style="font-size:.68rem">{{ label }}</span>
+          {% endmacro %}
+          {{ vpill('Insurance', reg.insurance_validity) }}
+          {{ vpill('Fitness',   reg.fitness_validity) }}
+          {{ vpill('Tax',       reg.tax_validity) }}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── Challans ────────────────────────────────────────────────────────────── -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <div>
+    <h5 style="margin:0;font-weight:700;color:#0f1e3d">
+      <i class="fa-solid fa-file-invoice me-2" style="color:#4361ee"></i>My Challans
+    </h5>
+    <div style="font-size:.78rem;color:#aaa">
+      Vehicle <strong style="font-family:monospace">{{ vehicle }}</strong>
+      — {{ challans|length }} record{% if challans|length != 1 %}s{% endif %}
+    </div>
+  </div>
+</div>
+
+{% if challans %}
+<div class="d-flex flex-column gap-3">
+  {% for c in challans %}
+  <div class="card-panel"
+       style="border-left:4px solid {% if c.status == 'Unpaid' %}#e63946{% else %}#2dc653{% endif %};
+              border-radius:12px;overflow:hidden;padding:0">
+
+    <div class="row g-0">
+
+      <!-- Capture image -->
+      <div class="col-auto d-none d-md-flex align-items-center justify-content-center"
+           style="width:130px;background:#f4f6fb;border-right:1px solid #eee;
+                  cursor:{% if c.image and c.image != '' %}pointer{% else %}default{% endif %}"
+           {% if c.image and c.image != '' %}
+           onclick="openImageModal('{{ c.image }}', '{{ c.challan_no or c.id }}')"
+           {% endif %}>
+        {% if c.image and c.image != '' %}
+        <div style="position:relative;width:100%;height:110px">
+          <img src="{{ url_for('static', filename='captures/' + c.image.split('/')[-1]) }}"
+               style="width:100%;height:110px;object-fit:cover"
+               onerror="this.parentElement.innerHTML='<div style=\'display:flex;flex-direction:column;align-items:center;justify-content:center;height:110px;color:#ccc\'><i class=\'fa-solid fa-camera fa-2x\'></i><div style=\'font-size:.62rem;margin-top:5px\'>No Image</div></div>'"
+               alt="captured">
+          <div style="position:absolute;bottom:0;left:0;right:0;
+                      background:rgba(0,0,0,.45);text-align:center;
+                      font-size:.6rem;color:white;padding:3px">
+            <i class="fa-solid fa-magnifying-glass-plus me-1"></i>Click to enlarge
+          </div>
+        </div>
+        {% else %}
+        <div style="display:flex;flex-direction:column;align-items:center;
+                    justify-content:center;height:110px;color:#ccc">
+          <i class="fa-solid fa-camera fa-2x"></i>
+          <div style="font-size:.62rem;margin-top:5px">No Image</div>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Details -->
+      <div class="col p-3">
+        <div class="d-flex align-items-start justify-content-between flex-wrap gap-2">
+
+          <div>
+            <!-- Challan number + badge -->
+            <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+              <span style="font-family:monospace;font-weight:800;font-size:.95rem;color:#0f1e3d">
+                {{ c.challan_no or ('#' + c.id|string) }}
+              </span>
+              {% if c.challan_no and c.challan_no.startswith('MCH') %}
+              <span style="background:#fff8e6;color:#c27800;font-size:.63rem;font-weight:700;
+                           padding:2px 8px;border-radius:20px;border:1px solid #f4a823">
+                MANUAL
+              </span>
+              {% else %}
+              <span style="background:#eef0fd;color:#4361ee;font-size:.63rem;font-weight:700;
+                           padding:2px 8px;border-radius:20px;border:1px solid #c5cef9">
+                ⚡ AUTO DETECTED
+              </span>
+              <span style="background:#d1fae5;color:#065f46;font-size:.63rem;font-weight:700;
+                           padding:2px 8px;border-radius:20px;border:1px solid #6ee7b7">
+                📧 CHALLAN SENT AUTOMATICALLY
+              </span>
+              {% endif %}
+            </div>
+
+            <!-- Info grid -->
+            <div class="d-flex flex-wrap gap-3">
+              <div>
+                <div style="font-size:.63rem;color:#aaa">DETECTED SPEED</div>
+                <div style="font-size:1.3rem;font-weight:800;color:#e63946;line-height:1.1">
+                  {{ c.speed }}<span style="font-size:.7rem;color:#aaa;font-weight:400"> km/h</span>
+                </div>
+                <div style="font-size:.68rem;color:#bbb">
+                  Limit: {{ c.speed_limit }} km/h
+                  <span style="color:#e63946;font-weight:700">(+{{ c.speed - c.speed_limit }})</span>
+                </div>
+              </div>
+              <div>
+                <div style="font-size:.63rem;color:#aaa">LOCATION</div>
+                <div style="font-weight:600;font-size:.85rem;color:#333">{{ c.area }}</div>
+              </div>
+              <div>
+                <div style="font-size:.63rem;color:#aaa">DATE & TIME</div>
+                <div style="font-size:.82rem;color:#555">{{ c.datetime or '—' }}</div>
+              </div>
+              <div>
+                <div style="font-size:.63rem;color:#aaa">VEHICLE TYPE</div>
+                <div style="font-size:.82rem;color:#555">{{ c.vehicle_type }}</div>
+              </div>
+            </div>
+
+            {% if c.paid_at %}
+            <div class="mt-2" style="font-size:.73rem;color:#2dc653">
+              <i class="fa-solid fa-circle-check me-1"></i>Paid on {{ c.paid_at }}
+            </div>
+            {% endif %}
+          </div>
+
+          <!-- Fine + actions -->
+          <div class="d-flex flex-column align-items-end gap-2" style="min-width:120px">
+            <span class="badge-{{ c.status|lower }}">{{ c.status }}</span>
+            <div style="font-size:1.45rem;font-weight:800;color:#c27800;line-height:1">
+              Rs.{{ "{:,}".format(c.fine_amount or 2000) }}
+            </div>
+            <div class="d-flex gap-1 flex-wrap justify-content-end">
+              <a href="{{ url_for('user_challan_detail', cid=c.id) }}"
+                 class="btn btn-xs btn-view">
+                <i class="fa-solid fa-eye me-1"></i>Details
+              </a>
+              {% if c.status == 'Unpaid' %}
+              <button class="btn btn-xs"
+                      style="background:#e63946;color:white;border:none;border-radius:6px"
+                      onclick="showPayInfo('{{ c.challan_no or c.id }}', '{{ c.fine_amount or 2000 }}')">
+                <i class="fa-solid fa-credit-card me-1"></i>Pay
+              </button>
+              {% endif %}
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Speed excess progress bar -->
+    <div style="height:4px;background:#f0f2f5">
+      {% set excess_pct = [((c.speed - c.speed_limit) / c.speed_limit * 100)|int, 100]|min %}
+      <div style="height:4px;width:{{ excess_pct }}%;
+                  background:{% if excess_pct > 50 %}#e63946{% elif excess_pct > 20 %}#f4a823{% else %}#2dc653{% endif %}">
+      </div>
+    </div>
+
+  </div>
+  {% endfor %}
+</div>
+
+{% else %}
+<div class="card-panel">
+  <div class="card-panel-body text-center py-5">
+    <div style="width:72px;height:72px;background:#e9f8ee;border-radius:50%;
+                display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+      <i class="fa-solid fa-shield-halved fa-2x" style="color:#2dc653"></i>
+    </div>
+    <h5 style="color:#0f1e3d;font-weight:700">No Challans Found!</h5>
+    <p class="text-muted" style="font-size:.85rem">
+      Clean record for <strong>{{ vehicle }}</strong>. Keep driving safely!
+    </p>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── Image Lightbox Modal ───────────────────────────────────────────────── -->
+<div id="imgModal"
+     onclick="closeImageModal()"
+     style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);
+            z-index:9999;align-items:center;justify-content:center;cursor:zoom-out">
+  <div onclick="event.stopPropagation()"
+       style="background:white;border-radius:14px;overflow:hidden;
+              max-width:90vw;box-shadow:0 20px 60px rgba(0,0,0,.5)">
+    <div style="background:#0f1e3d;padding:12px 18px;
+                display:flex;align-items:center;justify-content:space-between">
+      <div>
+        <div style="color:white;font-weight:700;font-size:.9rem">
+          <i class="fa-solid fa-camera me-2"></i>Vehicle Capture — Violation Evidence
+        </div>
+        <div id="modalChallanNo" style="color:rgba(255,255,255,.5);font-size:.72rem"></div>
+      </div>
+      <button onclick="closeImageModal()"
+              style="background:none;border:none;color:white;font-size:1.3rem;cursor:pointer">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <img id="modalImg" src="" alt="Vehicle capture"
+         style="max-width:80vw;max-height:72vh;display:block;object-fit:contain">
+    <div style="padding:10px 18px;background:#f8f9ff;font-size:.75rem;color:#888;text-align:center">
+      <i class="fa-solid fa-circle-info me-1"></i>
+      Captured automatically by speed detection system at time of violation
+    </div>
+  </div>
+</div>
+
+<!-- ── Pay Info Modal ─────────────────────────────────────────────────────── -->
+<div id="payModal"
+     onclick="closePayModal()"
+     style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);
+            z-index:9998;align-items:center;justify-content:center">
+  <div onclick="event.stopPropagation()"
+       style="background:white;border-radius:14px;overflow:hidden;
+              width:380px;max-width:90vw;box-shadow:0 20px 60px rgba(0,0,0,.4)">
+    <div style="background:#0f1e3d;padding:14px 18px">
+      <div style="color:white;font-weight:700"><i class="fa-solid fa-credit-card me-2"></i>Pay Fine</div>
+    </div>
+    <div style="padding:22px">
+      <div class="text-center mb-3">
+        <div style="font-size:.75rem;color:#888">CHALLAN NO</div>
+        <div id="payModalChallan" style="font-family:monospace;font-weight:800;font-size:1rem;color:#0f1e3d"></div>
+      </div>
+      <div class="text-center mb-4 p-3 rounded-3" style="background:#fff8e6">
+        <div style="font-size:.72rem;color:#888">FINE AMOUNT</div>
+        <div id="payModalAmount" style="font-size:1.8rem;font-weight:800;color:#c27800"></div>
+      </div>
+      <div style="font-size:.82rem;color:#555;margin-bottom:16px">
+        <strong>Payment Options:</strong><br>
+        <div class="mt-2 d-flex flex-column gap-2">
+          <div class="p-2 rounded-2" style="background:#f8f9ff;font-size:.8rem">
+            <i class="fa-solid fa-globe me-2" style="color:#4361ee"></i>
+            <strong>Online:</strong> traffic.rajasthan.gov.in
+          </div>
+          <div class="p-2 rounded-2" style="background:#f8f9ff;font-size:.8rem">
+            <i class="fa-solid fa-building me-2" style="color:#4361ee"></i>
+            <strong>In person:</strong> Nearest Traffic Police Office
+          </div>
+          <div class="p-2 rounded-2" style="background:#f8f9ff;font-size:.8rem">
+            <i class="fa-solid fa-phone me-2" style="color:#4361ee"></i>
+            <strong>Helpline:</strong> 1800-180-6030
+          </div>
+        </div>
+      </div>
+      <button onclick="closePayModal()"
+              class="btn w-100"
+              style="background:#0f1e3d;color:white;border-radius:8px">
+        Close
+      </button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openImageModal(imgPath, challanNo) {
+  if (!imgPath || imgPath === '') return;
+  const filename = imgPath.split('/').pop();
+  document.getElementById('modalImg').src = '/static/captures/' + filename;
+  document.getElementById('modalChallanNo').textContent = 'Challan No: ' + challanNo;
+  document.getElementById('imgModal').style.display = 'flex';
+}
+function closeImageModal() {
+  document.getElementById('imgModal').style.display = 'none';
+  document.getElementById('modalImg').src = '';
+}
+function showPayInfo(challanNo, amount) {
+  document.getElementById('payModalChallan').textContent = challanNo;
+  document.getElementById('payModalAmount').textContent = 'Rs.' + parseInt(amount).toLocaleString('en-IN');
+  document.getElementById('payModal').style.display = 'flex';
+}
+function closePayModal() {
+  document.getElementById('payModal').style.display = 'none';
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeImageModal(); closePayModal(); }
+});
+</script>
+{% endblock %}

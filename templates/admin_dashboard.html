@@ -1,0 +1,825 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — Traffic E-Challan{% endblock %}
+{% block page_title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+
+<!-- ── Live Monitor Banner ───────────────────────────────────────────────── -->
+<div id="liveBanner" class="d-flex align-items-center justify-content-between mb-3 px-3 py-2"
+     style="background:#0f1e3d;border-radius:10px;color:white">
+  <div class="d-flex align-items-center gap-2">
+    <span id="liveDot" style="width:10px;height:10px;background:#4dff80;border-radius:50%;
+          display:inline-block;animation:pulse 1.5s infinite"></span>
+    <span style="font-size:.82rem;font-weight:600">LIVE MONITORING</span>
+    <span style="font-size:.75rem;color:rgba(255,255,255,.5)">— Dashboard auto-refreshes every 10 seconds</span>
+  </div>
+  <div class="d-flex align-items-center gap-3">
+    <span id="newChallanAlert" style="display:none;background:#e63946;color:white;
+          padding:3px 12px;border-radius:20px;font-size:.75rem;font-weight:700;
+          animation:pulse 1s infinite">
+      🚨 NEW CHALLAN DETECTED
+    </span>
+    <span style="font-size:.75rem;color:rgba(255,255,255,.5)">
+      Last checked: <span id="lastChecked">just now</span>
+    </span>
+    <button onclick="location.reload()" class="btn btn-xs"
+            style="background:rgba(255,255,255,.15);color:white;border:none;border-radius:6px">
+      <i class="fa-solid fa-rotate-right me-1"></i>Refresh Now
+    </button>
+  </div>
+</div>
+
+<style>
+@keyframes pulse {
+  0%   { opacity: 1; }
+  50%  { opacity: 0.4; }
+  100% { opacity: 1; }
+}
+</style>
+
+<!-- ── Stats Row ──────────────────────────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card" style="border-left-color:#4361ee">
+      <div class="stat-icon" style="background:#eef0fd;color:#4361ee"><i class="fa-solid fa-file-invoice"></i></div>
+      <div>
+        <h3 style="color:#4361ee">{{ stats.total or 0 }}</h3>
+        <p>Total Challans</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card" style="border-left-color:#e63946">
+      <div class="stat-icon" style="background:#fdeaeb;color:#e63946"><i class="fa-solid fa-clock"></i></div>
+      <div>
+        <h3 style="color:#e63946">{{ stats.unpaid or 0 }}</h3>
+        <p>Unpaid</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card" style="border-left-color:#2dc653">
+      <div class="stat-icon" style="background:#e9f8ee;color:#2dc653"><i class="fa-solid fa-circle-check"></i></div>
+      <div>
+        <h3 style="color:#2dc653">{{ stats.paid or 0 }}</h3>
+        <p>Paid</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card" style="border-left-color:#f4a823">
+      <div class="stat-icon" style="background:#fff8e6;color:#f4a823"><i class="fa-solid fa-indian-rupee-sign"></i></div>
+      <div>
+        <h3 style="color:#f4a823">₹{{ "{:,}".format(stats.revenue or 0) }}</h3>
+        <p>Revenue Collected</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Speed + Vehicle Stats ──────────────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3 col-6">
+    <div class="card-panel p-3 d-flex align-items-center gap-3">
+      <div style="width:42px;height:42px;background:#e8f0fe;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#1a56db">
+        <i class="fa-solid fa-gauge"></i>
+      </div>
+      <div>
+        <div class="fw-bold" style="font-size:1.15rem">{{ stats.avg_speed or 0 }} km/h</div>
+        <div style="font-size:.74rem;color:#888">Avg Speed</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="card-panel p-3 d-flex align-items-center gap-3">
+      <div style="width:42px;height:42px;background:#fdeaeb;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#e63946">
+        <i class="fa-solid fa-bolt"></i>
+      </div>
+      <div>
+        <div class="fw-bold" style="font-size:1.15rem">{{ stats.max_speed or 0 }} km/h</div>
+        <div style="font-size:.74rem;color:#888">Max Speed</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="card-panel p-3 d-flex align-items-center gap-3">
+      <div style="width:42px;height:42px;background:#e9f8ee;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#2dc653">
+        <i class="fa-solid fa-car"></i>
+      </div>
+      <div>
+        <div class="fw-bold" style="font-size:1.15rem">{{ stats.cars or 0 }}</div>
+        <div style="font-size:.74rem;color:#888">Cars</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="card-panel p-3 d-flex align-items-center gap-3">
+      <div style="width:42px;height:42px;background:#fff8e6;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#f4a823">
+        <i class="fa-solid fa-motorcycle"></i>
+      </div>
+      <div>
+        <div class="fw-bold" style="font-size:1.15rem">{{ stats.bikes or 0 }}</div>
+        <div style="font-size:.74rem;color:#888">Bikes</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Quick Action Panel ────────────────────────────────────────────────── -->
+<div class="card-panel mb-4" style="border-left:4px solid #f4a823">
+  <div class="card-panel-header" style="background:#fff8e6">
+    <h5 style="color:#c27800">
+      <i class="fa-solid fa-bolt me-2"></i>Quick Actions
+    </h5>
+    <div class="d-flex gap-2">
+      <button class="btn btn-xs" style="background:#f4a823;color:white;border:none"
+              onclick="openQuickChallan()">
+        <i class="fa-solid fa-pen-to-square me-1"></i>Issue Manual Challan
+      </button>
+      <a href="{{ url_for('notification_log') }}" class="btn btn-xs btn-outline-secondary">
+        <i class="fa-solid fa-clock-rotate-left me-1"></i>Notification Log
+      </a>
+    </div>
+  </div>
+  <div class="card-panel-body py-2">
+    <div class="row g-3">
+      <!-- Registered plates quick buttons -->
+      <div class="col-12">
+        <div style="font-size:.75rem;color:#888;margin-bottom:8px;font-weight:600">
+          QUICK ISSUE — REGISTERED VEHICLES:
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          {% for c in challans[:0] %}{% endfor %}
+          {% set seen = [] %}
+          {% for c in challans %}
+            {% if c.plate not in seen %}
+              {% if seen.append(c.plate) %}{% endif %}
+            {% endif %}
+          {% endfor %}
+          <!-- Show all registered plates from DB via challans -->
+          {% set plates_shown = [] %}
+          {% for c in challans %}
+            {% if c.plate not in plates_shown %}
+              {% if plates_shown.append(c.plate) %}{% endif %}
+              <button onclick="openQuickChallan('{{ c.plate }}')"
+                      class="btn btn-xs"
+                      style="background:#f0f2f8;color:#0f1e3d;border:1px solid #dde;font-family:monospace;font-weight:700">
+                <i class="fa-solid fa-car me-1" style="color:#4361ee"></i>{{ c.plate }}
+              </button>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ── Live Auto-Detection Panel ──────────────────────────────────────────── -->
+<div class="mb-4" id="liveAutoPanel">
+  <div class="d-flex align-items-center justify-content-between mb-2">
+    <div class="d-flex align-items-center gap-2">
+      <span style="width:10px;height:10px;background:#ff4757;border-radius:50%;display:inline-block;animation:pulse 1s infinite"></span>
+      <h6 class="mb-0 fw-bold" style="color:#e63946;font-size:.95rem;letter-spacing:.5px">
+        🚨 LIVE AUTO-DETECTED VIOLATIONS
+      </h6>
+      <span class="badge" style="background:#e63946;font-size:.68rem" id="liveViolationCount">Loading…</span>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+      <button class="btn btn-sm" id="simulateBtn"
+              style="background:#e63946;color:#fff;border:none;font-size:.78rem;border-radius:8px"
+              onclick="simulateViolation()">
+        <i class="fa-solid fa-car-burst me-1"></i>Simulate Detection (Demo)
+      </button>
+      <span style="font-size:.72rem;color:#888">Auto-refreshes every 5s</span>
+    </div>
+  </div>
+
+  <div id="liveViolationFeed" style="max-height:320px;overflow-y:auto;border-radius:12px;
+       border:1.5px solid #e63946;background:#fff8f8">
+    <table class="table table-sm mb-0" style="font-size:.82rem">
+      <thead style="background:#e63946;color:#fff;position:sticky;top:0;z-index:2">
+        <tr>
+          <th class="px-3 py-2">🕐 Time</th>
+          <th>Challan #</th>
+          <th>Plate</th>
+          <th>Type</th>
+          <th>Speed</th>
+          <th>Limit</th>
+          <th>Area</th>
+          <th>Fine</th>
+          <th>Status</th>
+          <th>Challan Sent</th>
+        </tr>
+      </thead>
+      <tbody id="liveViolationRows">
+        <tr><td colspan="10" class="text-center py-3 text-muted">Loading violations…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ── Filter Bar ─────────────────────────────────────────────────────────── -->
+<div class="filter-bar mb-3">
+  <form method="GET" class="row g-2 align-items-end">
+    <div class="col-md-2">
+      <label class="form-label" style="font-size:.75rem;font-weight:600;color:#666">STATUS</label>
+      <select name="status" class="form-select form-select-sm">
+        <option value="">All Status</option>
+        <option value="Unpaid"  {{ 'selected' if status_filter=='Unpaid' }}>Unpaid</option>
+        <option value="Paid"    {{ 'selected' if status_filter=='Paid' }}>Paid</option>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label" style="font-size:.75rem;font-weight:600;color:#666">AREA</label>
+      <select name="area" class="form-select form-select-sm">
+        <option value="">All Areas</option>
+        {% for a in areas %}
+        <option value="{{ a }}" {{ 'selected' if area_filter == a }}>{{ a }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label" style="font-size:.75rem;font-weight:600;color:#666">PLATE NO</label>
+      <input type="text" name="plate" class="form-control form-control-sm"
+             placeholder="Search plate…" value="{{ plate_filter }}">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label" style="font-size:.75rem;font-weight:600;color:#666">DATE</label>
+      <input type="date" name="date" class="form-control form-control-sm" value="{{ date_filter }}">
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-filter btn-sm flex-fill">
+        <i class="fa-solid fa-filter me-1"></i>Filter
+      </button>
+      <a href="{{ url_for('admin_dashboard') }}" class="btn btn-sm btn-outline-secondary flex-fill">
+        <i class="fa-solid fa-xmark"></i>
+      </a>
+    </div>
+  </form>
+</div>
+
+<!-- ── Challans Table ─────────────────────────────────────────────────────── -->
+<div class="card-panel">
+  <div class="card-panel-header">
+    <h5><i class="fa-solid fa-list-check me-2"></i>Challans
+      <span class="badge bg-secondary ms-2" style="font-size:.7rem">{{ challans|length }}</span>
+    </h5>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('manual_challan') }}" class="btn btn-xs btn-warning" style="background:#f4a823;color:#fff;border:none">
+        <i class="fa-solid fa-pen-to-square me-1"></i>Manual Challan
+      </a>
+      <a href="{{ url_for('export_challans') }}" class="btn btn-xs btn-outline-success">
+        <i class="fa-solid fa-download me-1"></i>Export
+      </a>
+      <a href="{{ url_for('import_csv') }}" class="btn btn-xs btn-outline-primary">
+        <i class="fa-solid fa-upload me-1"></i>Import
+      </a>
+    </div>
+  </div>
+
+  {% if challans %}
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead>
+        <tr>
+          <th style="width:80px">Capture</th>
+          <th>Challan No</th>
+          <th>Plate</th>
+          <th>Speed</th>
+          <th>Area</th>
+          <th>Date/Time</th>
+          <th>Fine</th>
+          <th>Status</th>
+          <th style="width:160px">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in challans %}
+        <tr id="row-{{ c.id }}">
+          <!-- Capture Thumb -->
+          <td>
+            {% if c.image and c.image != '' %}
+            {% set img_file = c.image.split('/')[-1] %}
+            <img src="{{ url_for('static', filename='captures/' + img_file) }}"
+                 class="capture-thumb"
+                 onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"
+                 alt="capture"
+                 style="cursor:pointer"
+                 onclick="window.open(this.src,'_blank')">
+            <div class="no-capture" style="display:none">No<br>Image</div>
+            {% else %}
+            <div class="no-capture">No<br>Image</div>
+            {% endif %}
+          </td>
+
+          <!-- Challan No -->
+          <td>
+            <div class="fw-semibold" style="font-size:.82rem;color:#0f1e3d">
+              {{ c.challan_no or ('#' + c.id|string) }}
+            </div>
+            <div style="font-size:.7rem;color:#aaa">ID: {{ c.id }}</div>
+          </td>
+
+          <!-- Plate -->
+          <td>
+            <span style="font-family:monospace;font-size:.9rem;font-weight:700;background:#f0f2f8;padding:3px 8px;border-radius:5px">
+              {{ c.plate }}
+            </span>
+            <div style="font-size:.7rem;color:#888">{{ c.vehicle_type }}</div>
+          </td>
+
+          <!-- Speed -->
+          <td>
+            <span style="color:#e63946;font-weight:700;font-size:.95rem">{{ c.speed }}</span>
+            <span style="color:#aaa;font-size:.72rem"> km/h</span>
+            <div style="font-size:.7rem;color:#bbb">Limit: {{ c.speed_limit }}</div>
+          </td>
+
+          <!-- Area -->
+          <td style="max-width:160px">
+            <div style="font-size:.8rem;white-space:normal">{{ c.area }}</div>
+          </td>
+
+          <!-- DateTime -->
+          <td style="font-size:.78rem;color:#555;white-space:nowrap">
+            {{ c.datetime or '—' }}
+          </td>
+
+          <!-- Fine -->
+          <td>
+            <span style="color:#c27800;font-weight:700">₹{{ "{:,}".format(c.fine_amount or 2000) }}</span>
+          </td>
+
+          <!-- Status -->
+          <td>
+            <span class="badge-{{ c.status|lower }} status-badge" data-id="{{ c.id }}">
+              {{ c.status }}
+            </span>
+          </td>
+
+          <!-- Actions -->
+          <td>
+            <div class="d-flex gap-1 flex-wrap">
+              <!-- View Edit -->
+              <a href="{{ url_for('edit_challan', cid=c.id) }}"
+                 class="btn btn-xs btn-view" title="View Challan">
+                <i class="fa-solid fa-eye"></i>
+              </a>
+              <!-- Vehicle Info Modal -->
+              <button onclick="showVehicleModal('{{ c.plate }}')"
+                      class="btn btn-xs btn-veh" title="Vehicle Details">
+                <i class="fa-solid fa-car"></i>
+              </button>
+              <!-- Full Vehicle Page -->
+              <a href="{{ url_for('admin_vehicle_details', plate=c.plate) }}"
+                 class="btn btn-xs btn-edit" title="Full Vehicle Profile">
+                <i class="fa-solid fa-id-card"></i>
+              </a>
+              <!-- Toggle Paid/Unpaid -->
+              <button onclick="toggleStatus({{ c.id }}, '{{ c.status }}')"
+                      class="btn btn-xs {{ 'btn-del' if c.status=='Unpaid' else 'btn-veh' }}"
+                      title="{{ 'Mark Paid' if c.status=='Unpaid' else 'Mark Unpaid' }}"
+                      id="toggle-{{ c.id }}">
+                <i class="fa-solid fa-{{ 'check' if c.status=='Unpaid' else 'rotate-left' }}"></i>
+              </button>
+              <!-- Send Notification -->
+              <button onclick="sendNotification({{ c.id }}, '{{ c.plate }}')"
+                      class="btn btn-xs"
+                      style="background:#4361ee;color:white;border:none;border-radius:6px"
+                      title="Send SMS & Email to owner"
+                      id="notify-{{ c.id }}">
+                <i class="fa-solid fa-paper-plane"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% else %}
+  <div class="text-center py-5 text-muted">
+    <i class="fa-solid fa-inbox fa-3x mb-3 d-block" style="color:#ddd"></i>
+    No challans found for the current filters.
+    <br><a href="{{ url_for('admin_dashboard') }}" class="btn btn-sm btn-outline-primary mt-3">Clear Filters</a>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+
+
+/* ── Live Auto-Detection Feed ─────────────────────────────────────── */
+let _liveKnownIds = new Set();
+let _liveLoaded = false;
+
+async function fetchLiveViolations() {
+  try {
+    const r = await fetch('/admin/api/auto-challans');
+    const data = await r.json();
+    const tbody = document.getElementById('liveViolationRows');
+    const countBadge = document.getElementById('liveViolationCount');
+
+    if (!tbody) return;
+
+    // Check for new ones
+    let hasNew = false;
+    data.forEach(c => {
+      if (!_liveKnownIds.has(c.id)) {
+        if (_liveLoaded) { hasNew = true; }
+        _liveKnownIds.add(c.id);
+      }
+    });
+
+    if (hasNew) {
+      showToast(`🚨 NEW VIOLATION AUTO-DETECTED! Challan sent to vehicle owner.`, '#e63946');
+    }
+
+    if (countBadge) countBadge.textContent = data.length + ' recent';
+
+    if (data.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="10" class="text-center py-3 text-muted">No auto-detected violations yet. Run main.py or click Simulate Detection.</td></tr>';
+    } else {
+      tbody.innerHTML = data.map(c => {
+        const over = c.speed > c.speed_limit;
+        const rowBg = over ? 'background:#fff0f0' : '';
+        const statusBadge = c.status === 'Paid'
+          ? '<span class="badge bg-success">Paid</span>'
+          : '<span class="badge bg-danger">Unpaid</span>';
+        const speedColor = over ? 'color:#e63946;font-weight:700' : 'color:#2dc653;font-weight:700';
+        return `<tr style="${rowBg}">
+          <td class="px-3">${c.datetime ? c.datetime.slice(11,19) : '—'}</td>
+          <td><code style="font-size:.78rem">${c.challan_no}</code></td>
+          <td><strong>${c.plate}</strong></td>
+          <td>${c.vehicle_type}</td>
+          <td style="${speedColor}">${c.speed} km/h</td>
+          <td class="text-muted">${c.speed_limit} km/h</td>
+          <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.area}</td>
+          <td class="text-danger fw-bold">₹${c.fine_amount.toLocaleString('en-IN')}</td>
+          <td>${statusBadge}</td>
+          <td>
+            <span class="badge" style="background:#4361ee;font-size:.68rem">
+              <i class="fa-solid fa-paper-plane me-1"></i>Auto Sent ✓
+            </span>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+    _liveLoaded = true;
+  } catch(e) {
+    console.error('Live feed error:', e);
+  }
+}
+
+// Initial load + every 5 seconds
+fetchLiveViolations();
+setInterval(fetchLiveViolations, 5000);
+
+/* ── Simulate Violation (Demo Button) ───────────────────────────────── */
+async function simulateViolation() {
+  const btn = document.getElementById('simulateBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i>Detecting…';
+
+  try {
+    const r = await fetch('/admin/api/simulate-violation', {method:'POST'});
+    const d = await r.json();
+    if (d.success) {
+      showToast(
+        `🚨 VIOLATION! ${d.plate} at ${d.speed} km/h — Fine: ₹${d.fine.toLocaleString('en-IN')} — Challan ${d.challan_no} sent to owner automatically!`,
+        '#e63946'
+      );
+      // Refresh live feed immediately
+      setTimeout(fetchLiveViolations, 500);
+      // Update the main challan count
+      _knownCount++;
+    } else {
+      showToast('Simulation failed: ' + (d.error || 'Unknown error'), '#666');
+    }
+  } catch(e) {
+    showToast('Error: ' + e.message, '#666');
+  }
+
+  setTimeout(() => {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-car-burst me-1"></i>Simulate Detection (Demo)';
+  }, 2000);
+}
+
+/* ── Auto Refresh & Live Monitor ───────────────────────────────────── */
+const _initCount = {{ challans|length }};
+let   _knownCount = _initCount;
+let   _seconds    = 0;
+
+// Check for new challans every 10 seconds
+setInterval(async () => {
+  _seconds += 10;
+  const m = Math.floor(_seconds / 60);
+  const s = _seconds % 60;
+  const el = document.getElementById('lastChecked');
+  if (el) el.textContent = m > 0 ? `${m}m ${s}s ago` : `${s}s ago`;
+
+  try {
+    const r = await fetch('/admin/api/challan-count');
+    const d = await r.json();
+
+    if (d.count > _knownCount) {
+      // New challan detected — show alert and reload
+      const alert = document.getElementById('newChallanAlert');
+      if (alert) alert.style.display = 'inline-block';
+
+      // Show toast notification
+      if (d.latest) {
+        showToast(
+          `🚨 New Challan: ${d.latest.plate} at ${d.latest.speed} km/h — Rs.${d.latest.fine_amount.toLocaleString('en-IN')}`,
+          '#e63946'
+        );
+      }
+      _knownCount = d.count;
+      // Auto reload after 2 seconds
+      setTimeout(() => location.reload(), 2000);
+    }
+  } catch(e) {}
+}, 10000);
+
+function showToast(message, color) {
+  const toast = document.createElement('div');
+  toast.style.cssText = `
+    position:fixed;bottom:24px;right:24px;z-index:99999;
+    background:${color};color:white;padding:14px 20px;
+    border-radius:10px;font-size:.85rem;font-weight:600;
+    box-shadow:0 8px 24px rgba(0,0,0,.3);
+    max-width:380px;animation:slideIn .3s ease;
+  `;
+  toast.innerHTML = `<i class="fa-solid fa-bell me-2"></i>${message}`;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 5000);
+}
+
+/* ── Quick Challan Modal ─────────────────────────────────────────── */
+function openQuickChallan(plate) {
+  if (plate) document.getElementById('qcPlate').value = plate;
+  document.getElementById('qcModal').style.display = 'flex';
+  document.getElementById('qcResult').style.display = 'none';
+  if (plate) lookupPlateInfo(plate);
+}
+function closeQuickChallan() {
+  document.getElementById('qcModal').style.display = 'none';
+}
+
+function lookupPlateInfo(plate) {
+  if (!plate) return;
+  fetch('/admin/api/vehicle/' + plate.toUpperCase())
+    .then(r => r.json())
+    .then(d => {
+      const info = document.getElementById('qcOwnerInfo');
+      if (d.found && !d.partial) {
+        info.innerHTML = `
+          <div style="background:#e9f8ee;border:1.5px solid #2dc653;border-radius:8px;padding:10px 14px;font-size:.82rem">
+            <div style="font-weight:700;color:#0b7a42;margin-bottom:4px">
+              <i class="fa-solid fa-circle-check me-1"></i>Vehicle Found
+            </div>
+            <div><b>Owner:</b> ${d.data.owner_name}</div>
+            <div><b>Phone:</b> ${d.data.phone || '—'}</div>
+            <div><b>Email:</b> ${d.data.email || '—'}</div>
+            <div><b>Vehicle:</b> ${d.data.vehicle_make} ${d.data.vehicle_model} (${d.data.vehicle_color})</div>
+          </div>`;
+      } else {
+        info.innerHTML = `
+          <div style="background:#fff0f0;border:1.5px solid #e63946;border-radius:8px;padding:10px 14px;font-size:.82rem;color:#c0392b">
+            <i class="fa-solid fa-triangle-exclamation me-1"></i>
+            Plate not in database — challan will be created but notification cannot be sent.
+          </div>`;
+      }
+    });
+}
+
+function submitQuickChallan() {
+  const plate  = document.getElementById('qcPlate').value.trim().toUpperCase();
+  const speed  = document.getElementById('qcSpeed').value;
+  const limit  = document.getElementById('qcLimit').value;
+  const area   = document.getElementById('qcArea').value;
+  const vtype  = document.getElementById('qcVtype').value;
+
+  if (!plate) { alert('Enter a plate number.'); return; }
+  if (!speed) { alert('Enter detected speed.'); return; }
+
+  document.getElementById('qcSubmitBtn').disabled = true;
+  document.getElementById('qcSubmitBtn').innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i>Creating...';
+
+  fetch('/admin/quick-challan', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({plate, speed: parseInt(speed), speed_limit: parseInt(limit), area, vehicle_type: vtype})
+  })
+  .then(r => r.json())
+  .then(d => {
+    document.getElementById('qcSubmitBtn').disabled = false;
+    document.getElementById('qcSubmitBtn').innerHTML = '<i class="fa-solid fa-paper-plane me-1"></i>Issue & Notify';
+
+    if (d.success) {
+      let html = `<div style="border-radius:10px;overflow:hidden;margin-top:12px">
+        <div style="background:#0f1e3d;padding:10px 14px;color:white;font-weight:700;font-size:.88rem">
+          <i class="fa-solid fa-circle-check me-2" style="color:#4dff80"></i>
+          Challan ${d.challan_no} Created — Fine: Rs.${d.fine.toLocaleString('en-IN')}
+        </div>
+        <div style="background:#f8f9ff;padding:12px 14px;font-size:.82rem">`;
+
+      if (d.no_record) {
+        html += `<div style="color:#e63946"><i class="fa-solid fa-triangle-exclamation me-1"></i>No owner record — notification not sent.</div>`;
+      } else {
+        html += `<div style="margin-bottom:6px"><b>Owner:</b> ${d.owner_name}</div>`;
+        html += statusRow('fa-envelope', 'Email', d.email, d.email_sent);
+        html += statusRow('fa-mobile-screen', 'SMS', d.phone, d.sms_sent);
+        html += `<div style="color:#4361ee;margin-top:6px"><i class="fa-solid fa-bell me-1"></i>In-app notification sent.</div>`;
+      }
+      html += `</div></div>`;
+      document.getElementById('qcResult').innerHTML = html;
+      document.getElementById('qcResult').style.display = 'block';
+      setTimeout(() => location.reload(), 3000);
+    } else {
+      alert('Error: ' + (d.error || 'Unknown error'));
+    }
+  });
+}
+
+function statusRow(icon, label, value, sent) {
+  if (!value) return `<div style="color:#aaa"><i class="fa-solid ${icon} me-1"></i>${label}: not on record</div>`;
+  const color = sent ? '#2dc653' : '#e63946';
+  const txt   = sent ? 'Sent successfully' : 'Failed (check credentials in sms_service.py)';
+  const ic    = sent ? 'fa-check' : 'fa-xmark';
+  return `<div style="color:${color}"><i class="fa-solid ${ic} me-1"></i>${label} to ${value}: ${txt}</div>`;
+}
+
+/* ── Send Notification for existing challan ──────────────────────── */
+function sendNotification(challanId, plate) {
+  const btn = document.getElementById('notify-' + challanId);
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+
+  fetch('/admin/quick-notify/' + challanId, {method: 'POST'})
+    .then(r => r.json())
+    .then(d => {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i>';
+      if (d.success) {
+        let msg = `Notification for ${plate}:
+`;
+        msg += d.email ? `Email (${d.email}): ${d.email_sent ? 'SENT ✅' : 'FAILED ❌'}
+` : 'Email: not on record
+';
+        msg += d.phone ? `SMS (${d.phone}): ${d.sms_sent   ? 'SENT ✅' : 'FAILED ❌'}` : 'SMS: not on record';
+        alert(msg);
+      } else {
+        alert('Error: ' + d.error);
+      }
+    });
+}
+
+/* ── Update fine preview in modal ────────────────────────────────── */
+function updateQcFine() {
+  const speed = parseInt(document.getElementById('qcSpeed').value) || 0;
+  const limit = parseInt(document.getElementById('qcLimit').value) || 60;
+  const el    = document.getElementById('qcFinePreview');
+  if (!speed) { el.textContent = ''; return; }
+  const excess = speed - limit;
+  let fine;
+  if (excess <= 0)       fine = 1000;
+  else if (excess <= 20) fine = 1000;
+  else if (excess <= 40) fine = 2000;
+  else                   fine = 5000;
+  el.textContent = `Fine: Rs.${fine.toLocaleString('en-IN')} (excess: ${excess > 0 ? '+' : ''}${excess} km/h)`;
+  el.style.color = excess > 40 ? '#e63946' : excess > 20 ? '#f4a823' : '#2dc653';
+}
+
+function toggleStatus(id, current) {
+  const newStatus = current === 'Unpaid' ? 'Paid' : 'Unpaid';
+  if (!confirm(`Mark challan #${id} as ${newStatus}?`)) return;
+
+  fetch(`/admin/challan/${id}/status`, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({status: newStatus})
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (d.success) {
+      const badge = document.querySelector(`#row-${id} .status-badge`);
+      badge.className = `badge-${newStatus.toLowerCase()} status-badge`;
+      badge.dataset.id = id;
+      badge.textContent = newStatus;
+
+      const btn = document.getElementById(`toggle-${id}`);
+      btn.className = `btn btn-xs ${newStatus==='Unpaid' ? 'btn-del' : 'btn-veh'}`;
+      btn.setAttribute('onclick', `toggleStatus(${id}, '${newStatus}')`);
+      btn.innerHTML = `<i class="fa-solid fa-${newStatus==='Unpaid' ? 'check' : 'rotate-left'}"></i>`;
+    }
+  });
+}
+</script>
+
+<!-- ── Quick Challan Modal ────────────────────────────────────────────────── -->
+<div id="qcModal" onclick="if(event.target===this)closeQuickChallan()"
+     style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);
+            z-index:9999;align-items:center;justify-content:center">
+  <div style="background:white;border-radius:14px;overflow:hidden;
+              width:480px;max-width:95vw;max-height:90vh;overflow-y:auto;
+              box-shadow:0 20px 60px rgba(0,0,0,.4)">
+
+    <!-- Header -->
+    <div style="background:#0f1e3d;padding:16px 20px;
+                display:flex;align-items:center;justify-content:space-between">
+      <div style="color:white;font-weight:700;font-size:.95rem">
+        <i class="fa-solid fa-pen-to-square me-2" style="color:#f4a823"></i>
+        Issue Manual Challan
+      </div>
+      <button onclick="closeQuickChallan()"
+              style="background:none;border:none;color:white;font-size:1.2rem;cursor:pointer">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div style="padding:20px">
+
+      <!-- Plate -->
+      <div class="mb-3">
+        <label style="font-size:.78rem;font-weight:700;color:#555">PLATE NUMBER *</label>
+        <div class="input-group mt-1">
+          <input id="qcPlate" type="text" class="form-control"
+                 placeholder="e.g. RJ14VK9024"
+                 style="font-family:monospace;font-weight:700;text-transform:uppercase;font-size:1rem"
+                 oninput="this.value=this.value.toUpperCase()"
+                 onchange="lookupPlateInfo(this.value)">
+          <button class="btn btn-outline-secondary btn-sm"
+                  onclick="lookupPlateInfo(document.getElementById('qcPlate').value)">
+            <i class="fa-solid fa-magnifying-glass"></i> Lookup
+          </button>
+        </div>
+      </div>
+
+      <!-- Owner info -->
+      <div id="qcOwnerInfo" class="mb-3"></div>
+
+      <!-- Speed + Limit -->
+      <div class="row g-2 mb-3">
+        <div class="col-6">
+          <label style="font-size:.78rem;font-weight:700;color:#555">DETECTED SPEED (km/h)</label>
+          <input id="qcSpeed" type="number" class="form-control mt-1"
+                 placeholder="e.g. 95" min="0" max="300"
+                 oninput="updateQcFine()">
+        </div>
+        <div class="col-6">
+          <label style="font-size:.78rem;font-weight:700;color:#555">SPEED LIMIT (km/h)</label>
+          <input id="qcLimit" type="number" class="form-control mt-1"
+                 value="60" min="10" max="200"
+                 oninput="updateQcFine()">
+        </div>
+      </div>
+
+      <!-- Fine preview -->
+      <div id="qcFinePreview" class="mb-3"
+           style="font-weight:700;font-size:.88rem;min-height:18px"></div>
+
+      <!-- Vehicle type + Area -->
+      <div class="row g-2 mb-3">
+        <div class="col-6">
+          <label style="font-size:.78rem;font-weight:700;color:#555">VEHICLE TYPE</label>
+          <select id="qcVtype" class="form-select mt-1">
+            <option>Car</option><option>Bike</option>
+            <option>Bus</option><option>Truck</option>
+          </select>
+        </div>
+        <div class="col-6">
+          <label style="font-size:.78rem;font-weight:700;color:#555">LOCATION</label>
+          <input id="qcArea" type="text" class="form-control mt-1"
+                 value="Ajmer Road, Jaipur">
+        </div>
+      </div>
+
+      <!-- Result -->
+      <div id="qcResult"></div>
+
+      <!-- Buttons -->
+      <div class="d-flex gap-2 mt-3">
+        <button id="qcSubmitBtn"
+                onclick="submitQuickChallan()"
+                class="btn flex-fill"
+                style="background:#0f1e3d;color:white;font-size:.88rem;padding:11px">
+          <i class="fa-solid fa-paper-plane me-1"></i>Issue & Notify
+        </button>
+        <button onclick="closeQuickChallan()"
+                class="btn btn-outline-secondary px-4">
+          Cancel
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}

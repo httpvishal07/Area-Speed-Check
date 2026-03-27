@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Vehicle Registrations{% endblock %}
+{% block page_title %}Vehicle Registrations{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+  <div>
+    <h2 style="font-size:1.2rem;font-weight:700;color:#0f1e3d;margin:0">All Registered Vehicles</h2>
+    <p style="color:#888;font-size:.82rem;margin:2px 0 0">{{ regs|length }} records found</p>
+  </div>
+  <a href="{{ url_for('add_registration') }}" class="btn btn-sm"
+     style="background:#0f1e3d;color:white;border-radius:8px">
+    <i class="fa-solid fa-plus me-2"></i>Add Vehicle
+  </a>
+</div>
+
+<!-- Search -->
+<div class="filter-bar mb-3">
+  <form method="GET" class="row g-2 align-items-end">
+    <div class="col-md-6">
+      <label class="form-label" style="font-size:.75rem;font-weight:600;color:#666">SEARCH</label>
+      <input type="text" name="q" class="form-control form-control-sm"
+             placeholder="Search by plate, owner name, or phone…"
+             value="{{ search }}">
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-filter btn-sm flex-fill">
+        <i class="fa-solid fa-search me-1"></i>Search
+      </button>
+      <a href="{{ url_for('admin_registrations') }}" class="btn btn-sm btn-outline-secondary">
+        <i class="fa-solid fa-xmark"></i>
+      </a>
+    </div>
+  </form>
+</div>
+
+<div class="card-panel">
+  {% if regs %}
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead>
+        <tr>
+          <th>Plate</th>
+          <th>Owner</th>
+          <th>Contact</th>
+          <th>Vehicle</th>
+          <th>RC / Valid Till</th>
+          <th>Insurance</th>
+          <th>Challans</th>
+          <th style="width:120px">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in regs %}
+        <tr>
+          <td>
+            <a href="{{ url_for('admin_vehicle_details', plate=r.plate) }}"
+               style="font-family:monospace;font-weight:700;font-size:.9rem;color:#0f1e3d;text-decoration:none">
+              {{ r.plate }}
+            </a>
+          </td>
+          <td>
+            <div style="font-weight:600;font-size:.85rem">{{ r.owner_name }}</div>
+            <div style="font-size:.72rem;color:#888">{{ r.email or '—' }}</div>
+          </td>
+          <td style="font-size:.82rem">{{ r.phone or '—' }}</td>
+          <td>
+            <div style="font-size:.84rem">{{ r.vehicle_make }} {{ r.vehicle_model }}</div>
+            <div style="font-size:.72rem;color:#888">{{ r.vehicle_year }} · {{ r.vehicle_color }}</div>
+          </td>
+          <td>
+            <div style="font-size:.78rem;font-weight:600">{{ r.rc_number or '—' }}</div>
+            <div>
+              {% set vs = validity_status(r.validity_date) %}
+              <span class="pill-{{ vs }}">{{ r.validity_date or '—' }}</span>
+            </div>
+          </td>
+          <td>
+            {% set vi = validity_status(r.insurance_validity) %}
+            <span class="pill-{{ vi }}">{{ r.insurance_validity or '—' }}</span>
+          </td>
+          <td>
+            <!-- challan count badge -->
+            <span class="badge bg-secondary">—</span>
+          </td>
+          <td>
+            <div class="d-flex gap-1">
+              <a href="{{ url_for('admin_vehicle_details', plate=r.plate) }}"
+                 class="btn btn-xs btn-view" title="View">
+                <i class="fa-solid fa-eye"></i>
+              </a>
+              <a href="{{ url_for('edit_registration', rid=r.id) }}"
+                 class="btn btn-xs btn-edit" title="Edit">
+                <i class="fa-solid fa-pen"></i>
+              </a>
+              <form method="POST" action="{{ url_for('delete_registration', rid=r.id) }}"
+                    onsubmit="return confirm('Delete this registration?')" class="d-inline">
+                <button class="btn btn-xs btn-del" title="Delete">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="text-center py-5 text-muted">
+    <i class="fa-solid fa-car-side fa-3x mb-3 d-block" style="color:#ddd"></i>
+    No registrations found.
+    <br><a href="{{ url_for('add_registration') }}" class="btn btn-sm btn-primary mt-3">Add First Vehicle</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

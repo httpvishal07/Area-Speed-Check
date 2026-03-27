@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+
+{% block content %}
+<div class="section-header mb-4">
+  <h2>Notifications</h2>
+  <p>{{ notifs|length }} notification(s)</p>
+</div>
+
+<div class="card-panel">
+  {% if notifs %}
+  <div class="list-group list-group-flush">
+    {% for n in notifs %}
+    <div class="list-group-item list-group-item-action border-0 py-3 px-4
+                {{ '' if n.is_read else '' }}"
+         style="{{ 'background:#f8f9ff;' if not n.is_read else '' }}border-bottom:1px solid #f0f2f5">
+      <div class="d-flex align-items-start gap-3">
+        <div style="width:40px;height:40px;border-radius:10px;background:{{ '#fdeaeb' if not n.is_read else '#f0f2f5' }};display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <i class="fa-solid fa-bell" style="color:{{ '#e63946' if not n.is_read else '#aaa' }}"></i>
+        </div>
+        <div class="flex-fill">
+          <div style="font-size:.86rem;color:#222;{{ 'font-weight:600;' if not n.is_read else '' }}">
+            {{ n.message }}
+          </div>
+          <div class="d-flex align-items-center gap-3 mt-1">
+            <span style="font-size:.72rem;color:#aaa">
+              <i class="fa-solid fa-clock me-1"></i>
+              {{ n.created_at }}
+            </span>
+            {% if n.plate %}
+            <a href="{{ url_for('admin_vehicle_details', plate=n.plate) if role=='admin' else '#' }}"
+               style="font-size:.72rem;color:#4361ee;text-decoration:none;font-family:monospace;font-weight:600">
+              {{ n.plate }}
+            </a>
+            {% endif %}
+            {% if n.challan_id %}
+            <a href="{{ url_for('edit_challan', cid=n.challan_id) if role=='admin' else url_for('user_challan_detail', cid=n.challan_id) }}"
+               style="font-size:.72rem;color:#e63946;text-decoration:none">
+              View Challan →
+            </a>
+            {% endif %}
+          </div>
+        </div>
+        {% if not n.is_read %}
+        <span style="width:8px;height:8px;background:#e63946;border-radius:50%;flex-shrink:0;margin-top:6px"></span>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="text-center py-5 text-muted">
+    <i class="fa-solid fa-bell-slash fa-3x mb-3 d-block" style="color:#ddd"></i>
+    <p>No notifications yet.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

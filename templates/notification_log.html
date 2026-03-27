@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+{% block title %}Notification Log{% endblock %}
+{% block page_title %}Notification Log{% endblock %}
+
+{% block content %}
+<nav style="font-size:.8rem;margin-bottom:18px">
+  <a href="{{ url_for('admin_dashboard') }}" style="color:#888;text-decoration:none">Dashboard</a>
+  <span class="mx-2 text-muted">/</span>
+  <span style="color:#0f1e3d;font-weight:600">Notification Log</span>
+</nav>
+
+<!-- Stats row -->
+{% set sent_count    = logs | selectattr('status','equalto','SENT')    | list | length %}
+{% set failed_count  = logs | selectattr('status','equalto','FAILED')  | list | length %}
+{% set skipped_count = logs | selectattr('status','equalto','SKIPPED') | list | length %}
+{% set email_count   = logs | selectattr('channel','equalto','EMAIL')  | list | length %}
+{% set sms_count     = logs | selectattr('channel','equalto','SMS')    | list | length %}
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card-panel p-3 text-center">
+      <div style="font-size:1.6rem;font-weight:800;color:#2dc653">{{ sent_count }}</div>
+      <div style="font-size:.75rem;color:#888">Sent Successfully</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card-panel p-3 text-center">
+      <div style="font-size:1.6rem;font-weight:800;color:#e63946">{{ failed_count }}</div>
+      <div style="font-size:.75rem;color:#888">Failed</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card-panel p-3 text-center">
+      <div style="font-size:1.6rem;font-weight:800;color:#f4a823">{{ skipped_count }}</div>
+      <div style="font-size:.75rem;color:#888">Skipped (not configured)</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card-panel p-3 text-center">
+      <div style="font-size:1.6rem;font-weight:800;color:#4361ee">{{ logs|length }}</div>
+      <div style="font-size:.75rem;color:#888">Total Attempts</div>
+    </div>
+  </div>
+</div>
+
+<!-- Config status -->
+<div class="card-panel mb-4">
+  <div class="card-panel-header">
+    <h5><i class="fa-solid fa-gear me-2"></i>Notification Service Status</h5>
+  </div>
+  <div class="card-panel-body">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <div class="p-3 rounded-3 d-flex align-items-center gap-3"
+             style="background:#f8f9ff;border:1.5px solid #e0e4f5">
+          <i class="fa-solid fa-envelope fa-lg" style="color:#4361ee"></i>
+          <div>
+            <div style="font-weight:700;font-size:.9rem">Gmail Email</div>
+            <div style="font-size:.78rem;color:#888">
+              Configure <code>SMTP_USER</code> and <code>SMTP_PASSWORD</code>
+              in <code>sms_service.py</code>
+            </div>
+            <div style="font-size:.75rem;margin-top:4px">
+              <a href="https://myaccount.google.com/apppasswords" target="_blank"
+                 style="color:#4361ee">
+                <i class="fa-solid fa-arrow-up-right-from-square me-1"></i>
+                Get Gmail App Password
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="p-3 rounded-3 d-flex align-items-center gap-3"
+             style="background:#f8f9ff;border:1.5px solid #e0e4f5">
+          <i class="fa-solid fa-mobile-screen fa-lg" style="color:#2dc653"></i>
+          <div>
+            <div style="font-weight:700;font-size:.9rem">Fast2SMS (Indian SMS)</div>
+            <div style="font-size:.78rem;color:#888">
+              Configure <code>FAST2SMS_API_KEY</code> in <code>sms_service.py</code>
+            </div>
+            <div style="font-size:.75rem;margin-top:4px">
+              <a href="https://www.fast2sms.com" target="_blank"
+                 style="color:#2dc653">
+                <i class="fa-solid fa-arrow-up-right-from-square me-1"></i>
+                Register at fast2sms.com (free)
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Log table -->
+<div class="card-panel">
+  <div class="card-panel-header">
+    <h5>
+      <i class="fa-solid fa-clock-rotate-left me-2"></i>Recent Notification Attempts
+      <span class="badge bg-secondary ms-2" style="font-size:.7rem">{{ logs|length }}</span>
+    </h5>
+    <div class="d-flex gap-2">
+      <span style="font-size:.75rem;color:#aaa">Last 200 entries</span>
+    </div>
+  </div>
+
+  {% if logs %}
+  <div class="table-responsive">
+    <table class="table data-table mb-0" style="font-size:.82rem">
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>Channel</th>
+          <th>Challan No</th>
+          <th>Plate</th>
+          <th>Sent To</th>
+          <th>Status</th>
+          <th>Error / Info</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <!-- Time -->
+          <td style="white-space:nowrap;color:#888">
+            {{ log.sent_at | int | timestamp_to_dt if log.sent_at else '—' }}
+          </td>
+
+          <!-- Channel -->
+          <td>
+            {% if log.channel == 'EMAIL' %}
+            <span style="background:#eef0fd;color:#4361ee;padding:3px 8px;
+                         border-radius:20px;font-size:.72rem;font-weight:700">
+              <i class="fa-solid fa-envelope me-1"></i>EMAIL
+            </span>
+            {% else %}
+            <span style="background:#e9f8ee;color:#2dc653;padding:3px 8px;
+                         border-radius:20px;font-size:.72rem;font-weight:700">
+              <i class="fa-solid fa-mobile-screen me-1"></i>SMS
+            </span>
+            {% endif %}
+          </td>
+
+          <!-- Challan No -->
+          <td style="font-family:monospace;font-weight:700;color:#0f1e3d">
+            {{ log.challan_id or '—' }}
+          </td>
+
+          <!-- Plate -->
+          <td>
+            <span style="font-family:monospace;background:#f0f2f8;
+                         padding:2px 7px;border-radius:4px;font-weight:700">
+              {{ log.plate }}
+            </span>
+          </td>
+
+          <!-- Recipient -->
+          <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;
+                     white-space:nowrap" title="{{ log.recipient }}">
+            {{ log.recipient }}
+          </td>
+
+          <!-- Status -->
+          <td>
+            {% if log.status == 'SENT' %}
+            <span style="background:#e9f8ee;color:#2dc653;padding:3px 10px;
+                         border-radius:20px;font-size:.72rem;font-weight:700">
+              <i class="fa-solid fa-check me-1"></i>SENT
+            </span>
+            {% elif log.status == 'FAILED' %}
+            <span style="background:#fdeaeb;color:#e63946;padding:3px 10px;
+                         border-radius:20px;font-size:.72rem;font-weight:700">
+              <i class="fa-solid fa-xmark me-1"></i>FAILED
+            </span>
+            {% else %}
+            <span style="background:#fff8e6;color:#f4a823;padding:3px 10px;
+                         border-radius:20px;font-size:.72rem;font-weight:700">
+              <i class="fa-solid fa-minus me-1"></i>SKIPPED
+            </span>
+            {% endif %}
+          </td>
+
+          <!-- Error -->
+          <td style="max-width:200px;font-size:.75rem;color:#888"
+              title="{{ log.error }}">
+            {% if log.error %}
+              <span style="color:#e63946">{{ log.error[:60] }}{% if log.error|length > 60 %}…{% endif %}</span>
+            {% elif log.status == 'SKIPPED' %}
+              <span style="color:#aaa">Credentials not configured</span>
+            {% else %}
+              <span style="color:#2dc653">OK</span>
+            {% endif %}
+          </td>
+
+          <!-- Resend -->
+          <td>
+            {% if log.status in ['FAILED', 'SKIPPED'] %}
+            <form method="POST"
+                  action="{{ url_for('resend_notification', lid=log.id) }}"
+                  onsubmit="return confirm('Resend this notification?')">
+              <button type="submit" class="btn btn-xs btn-view"
+                      title="Resend">
+                <i class="fa-solid fa-rotate-right me-1"></i>Resend
+              </button>
+            </form>
+            {% else %}
+            <span style="color:#ccc;font-size:.72rem">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% else %}
+  <div class="text-center py-5 text-muted">
+    <i class="fa-solid fa-bell-slash fa-3x mb-3 d-block" style="color:#ddd"></i>
+    <div>No notification attempts yet.</div>
+    <div style="font-size:.8rem;margin-top:6px">
+      Issue a challan (manual or auto) to see logs here.
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

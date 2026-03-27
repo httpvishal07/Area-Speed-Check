@@ -1,0 +1,277 @@
+{% extends "base.html" %}
+{% block title %}Vehicle — {{ plate }}{% endblock %}
+{% block page_title %}Vehicle Profile: {{ plate }}{% endblock %}
+
+{% block content %}
+
+<!-- ── Breadcrumb ──────────────────────────────────────────────────────────── -->
+<nav style="font-size:.8rem;margin-bottom:18px">
+  <a href="{{ url_for('admin_dashboard') }}" style="color:#888;text-decoration:none">Dashboard</a>
+  <span class="mx-2 text-muted">/</span>
+  <a href="{{ url_for('admin_registrations') }}" style="color:#888;text-decoration:none">Vehicles</a>
+  <span class="mx-2 text-muted">/</span>
+  <span style="color:#0f1e3d;font-weight:600">{{ plate }}</span>
+</nav>
+
+{% if reg %}
+<!-- ── Header Card ────────────────────────────────────────────────────────── -->
+<div class="card-panel mb-4" style="background:linear-gradient(135deg,#0f1e3d,#1a3a6b)">
+  <div class="card-panel-body d-flex align-items-center gap-4 flex-wrap">
+    <div style="width:72px;height:72px;background:rgba(255,255,255,.12);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:2rem;color:white">
+      <i class="fa-solid fa-car"></i>
+    </div>
+    <div class="flex-fill">
+      <div style="font-size:1.6rem;font-weight:800;color:white;font-family:monospace;letter-spacing:2px">
+        {{ plate }}
+      </div>
+      <div style="color:rgba(255,255,255,.75);font-size:.9rem;margin-top:2px">
+        {{ reg.vehicle_year }} {{ reg.vehicle_make }} {{ reg.vehicle_model }} &nbsp;•&nbsp; {{ reg.vehicle_color }}
+      </div>
+    </div>
+    <div class="d-flex gap-3 text-center">
+      <div>
+        <div style="font-size:1.5rem;font-weight:700;color:white">{{ ch_stats.total or 0 }}</div>
+        <div style="font-size:.7rem;color:rgba(255,255,255,.55)">Challans</div>
+      </div>
+      <div style="width:1px;background:rgba(255,255,255,.2)"></div>
+      <div>
+        <div style="font-size:1.5rem;font-weight:700;color:#ff6b6b">{{ ch_stats.unpaid or 0 }}</div>
+        <div style="font-size:.7rem;color:rgba(255,255,255,.55)">Unpaid</div>
+      </div>
+      <div style="width:1px;background:rgba(255,255,255,.2)"></div>
+      <div>
+        <div style="font-size:1.5rem;font-weight:700;color:#69db7c">{{ ch_stats.paid or 0 }}</div>
+        <div style="font-size:.7rem;color:rgba(255,255,255,.55)">Paid</div>
+      </div>
+      <div style="width:1px;background:rgba(255,255,255,.2)"></div>
+      <div>
+        <div style="font-size:1.2rem;font-weight:700;color:#ffd43b">₹{{ "{:,}".format(ch_stats.total_fine or 0) }}</div>
+        <div style="font-size:.7rem;color:rgba(255,255,255,.55)">Total Fine</div>
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('edit_registration', rid=reg.id) }}"
+         class="btn btn-sm" style="background:rgba(255,255,255,.15);color:white;border:1px solid rgba(255,255,255,.3)">
+        <i class="fa-solid fa-pen me-1"></i>Edit
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+
+  <!-- ── Owner Info ─────────────────────────────────────────────────────── -->
+  <div class="col-md-6">
+    <div class="card-panel h-100">
+      <div class="card-panel-header">
+        <h5><i class="fa-solid fa-user me-2" style="color:#4361ee"></i>Owner Information</h5>
+      </div>
+      <div class="card-panel-body">
+        <table class="table table-borderless table-sm mb-0">
+          {% macro row(label, value, icon='') %}
+          <tr>
+            <td style="color:#888;font-size:.8rem;white-space:nowrap;padding:8px 0">
+              {% if icon %}<i class="fa-solid fa-{{ icon }} me-2" style="color:#aaa;width:14px"></i>{% endif %}{{ label }}
+            </td>
+            <td style="font-size:.86rem;font-weight:500;color:#222;padding:8px 0 8px 16px">
+              {{ value or '—' }}
+            </td>
+          </tr>
+          {% endmacro %}
+
+          {{ row('Full Name', reg.owner_name, 'user') }}
+          {{ row('Email',     reg.email, 'envelope') }}
+          {{ row('Phone',     reg.phone, 'phone') }}
+          {{ row('Address',   reg.address, 'location-dot') }}
+          {{ row('DL Number', reg.dl_number, 'id-card') }}
+
+          {% if user %}
+          <tr><td colspan="2"><hr class="my-2"></td></tr>
+          <tr>
+            <td style="color:#888;font-size:.8rem">Portal Account</td>
+            <td style="font-size:.82rem;padding-left:16px">
+              <span class="badge bg-primary">{{ user.username }}</span>
+            </td>
+          </tr>
+          {% endif %}
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Vehicle Info ───────────────────────────────────────────────────── -->
+  <div class="col-md-6">
+    <div class="card-panel h-100">
+      <div class="card-panel-header">
+        <h5><i class="fa-solid fa-car me-2" style="color:#2dc653"></i>Vehicle Information</h5>
+      </div>
+      <div class="card-panel-body">
+        <table class="table table-borderless table-sm mb-0">
+          <tr>
+            <td style="color:#888;font-size:.8rem;padding:8px 0">Make</td>
+            <td style="font-size:.86rem;font-weight:500;padding:8px 0 8px 16px">{{ reg.vehicle_make or '—' }}</td>
+          </tr>
+          <tr>
+            <td style="color:#888;font-size:.8rem;padding:8px 0">Model</td>
+            <td style="font-size:.86rem;font-weight:500;padding:8px 0 8px 16px">{{ reg.vehicle_model or '—' }}</td>
+          </tr>
+          <tr>
+            <td style="color:#888;font-size:.8rem;padding:8px 0">Color</td>
+            <td style="font-size:.86rem;font-weight:500;padding:8px 0 8px 16px">
+              <span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:{{ reg.vehicle_color|lower }};border:1px solid #ccc;margin-right:6px;vertical-align:middle"></span>
+              {{ reg.vehicle_color or '—' }}
+            </td>
+          </tr>
+          <tr>
+            <td style="color:#888;font-size:.8rem;padding:8px 0">Year</td>
+            <td style="font-size:.86rem;font-weight:500;padding:8px 0 8px 16px">{{ reg.vehicle_year or '—' }}</td>
+          </tr>
+          <tr>
+            <td style="color:#888;font-size:.8rem;padding:8px 0">Plate No</td>
+            <td style="padding:8px 0 8px 16px">
+              <span style="font-family:monospace;font-weight:700;background:#f0f2f8;padding:3px 10px;border-radius:5px;font-size:.9rem">{{ plate }}</span>
+            </td>
+          </tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Registration Details ───────────────────────────────────────────── -->
+  <div class="col-12">
+    <div class="card-panel">
+      <div class="card-panel-header">
+        <h5><i class="fa-solid fa-id-card me-2" style="color:#f4a823"></i>Registration & Validity</h5>
+      </div>
+      <div class="card-panel-body">
+        <div class="row g-3">
+
+          {% macro validity_card(label, date_val, icon) %}
+          {% set vs = validity_status(date_val) %}
+          <div class="col-md-3 col-6">
+            <div style="border:1px solid #eee;border-radius:10px;padding:16px;text-align:center">
+              <i class="fa-solid fa-{{ icon }} fa-lg mb-2 d-block"
+                 style="color:{{ '#2dc653' if vs=='valid' else ('#f4a823' if vs=='expiring' else '#e63946') }}"></i>
+              <div style="font-size:.72rem;color:#888;margin-bottom:4px">{{ label }}</div>
+              <div style="font-weight:700;font-size:.9rem">{{ date_val or '—' }}</div>
+              <div class="mt-2">
+                {% if vs == 'valid' %}
+                  <span class="pill-valid">✓ Valid</span>
+                {% elif vs == 'expiring' %}
+                  <span class="pill-expiring">⚠ Expiring</span>
+                {% elif vs == 'expired' %}
+                  <span class="pill-expired">✗ Expired</span>
+                {% else %}
+                  <span class="pill-unknown">—</span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          {% endmacro %}
+
+          <!-- RC Info spanning 4 cols -->
+          <div class="col-12">
+            <div class="d-flex gap-4 flex-wrap" style="background:#f8f9ff;border-radius:10px;padding:16px">
+              <div>
+                <div style="font-size:.72rem;color:#888">RC Number</div>
+                <div style="font-weight:700">{{ reg.rc_number or '—' }}</div>
+              </div>
+              <div>
+                <div style="font-size:.72rem;color:#888">Registration Date</div>
+                <div style="font-weight:700">{{ reg.registration_date or '—' }}</div>
+              </div>
+            </div>
+          </div>
+
+          {{ validity_card('RC Valid Till', reg.validity_date, 'file-certificate') }}
+          {{ validity_card('Insurance',     reg.insurance_validity, 'shield-halved') }}
+          {{ validity_card('Fitness',       reg.fitness_validity, 'heartbeat') }}
+          {{ validity_card('Road Tax',      reg.tax_validity, 'coins') }}
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+{% else %}
+<!-- ── No Registration ────────────────────────────────────────────────────── -->
+<div class="card-panel mb-4">
+  <div class="card-panel-body text-center py-5">
+    <i class="fa-solid fa-triangle-exclamation fa-3x mb-3" style="color:#f4a823"></i>
+    <h5 style="color:#0f1e3d">No registration found for <strong>{{ plate }}</strong></h5>
+    <p class="text-muted">This vehicle has not been registered in the system.</p>
+    <a href="{{ url_for('add_registration') }}?plate={{ plate }}"
+       class="btn btn-primary">
+      <i class="fa-solid fa-plus me-2"></i>Add Registration
+    </a>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── Challan History ────────────────────────────────────────────────────── -->
+<div class="card-panel mt-4">
+  <div class="card-panel-header">
+    <h5><i class="fa-solid fa-clock-rotate-left me-2" style="color:#e63946"></i>Challan History</h5>
+    <span class="badge bg-danger">{{ challans|length }} records</span>
+  </div>
+  {% if challans %}
+  <div class="table-responsive">
+    <table class="table data-table mb-0">
+      <thead>
+        <tr>
+          <th>Capture</th>
+          <th>Challan No</th>
+          <th>Speed</th>
+          <th>Area</th>
+          <th>Date/Time</th>
+          <th>Fine</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in challans %}
+        <tr>
+          <td>
+            {% if c.image %}
+            <img src="{{ url_for('static', filename='captures/' + c.image.split('/')[-1]) }}"
+                 class="capture-thumb"
+                 onerror="this.outerHTML='<div class=no-capture>No Image</div>'"
+                 alt="">
+            {% else %}
+            <div class="no-capture">No<br>Image</div>
+            {% endif %}
+          </td>
+          <td class="fw-semibold" style="font-size:.82rem">{{ c.challan_no or '#'+c.id|string }}</td>
+          <td>
+            <span style="color:#e63946;font-weight:700">{{ c.speed }}</span>
+            <span class="text-muted" style="font-size:.75rem"> km/h</span>
+          </td>
+          <td style="font-size:.8rem">{{ c.area }}</td>
+          <td style="font-size:.78rem;white-space:nowrap">{{ c.datetime or '—' }}</td>
+          <td style="color:#c27800;font-weight:700">₹{{ "{:,}".format(c.fine_amount or 0) }}</td>
+          <td>
+            <span class="badge-{{ c.status|lower }}">{{ c.status }}</span>
+          </td>
+          <td>
+            <a href="{{ url_for('edit_challan', cid=c.id) }}"
+               class="btn btn-xs btn-view">
+              <i class="fa-solid fa-eye me-1"></i>View
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="text-center py-5 text-muted">
+    <i class="fa-solid fa-check-circle fa-2x mb-2 d-block text-success"></i>
+    No violations recorded for this vehicle.
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}
